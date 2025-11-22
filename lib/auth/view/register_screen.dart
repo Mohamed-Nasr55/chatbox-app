@@ -1,4 +1,7 @@
+import 'package:chatbox/auth/widgets/custom_elevated_button.dart';
 import 'package:chatbox/auth/widgets/custom_textfeild.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 
@@ -15,8 +18,6 @@ class _LoginScreenState extends State<RegisterScreen> {
   final TextEditingController nameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
-  final TextEditingController confirmPasswordController =
-      TextEditingController();
 
   bool isPasswordVisible = false;
   final formKey = GlobalKey<FormState>();
@@ -111,54 +112,60 @@ class _LoginScreenState extends State<RegisterScreen> {
                         return null;
                       },
                     ),
-                    Gap(25),
-                    CustomTextFormField(
-                      label: "Confirm Password",
-                      controller: confirmPasswordController,
-                      isPassword: true,
-                      obscureText: !isPasswordVisible,
-                      onTogglePassword: () {
-                        setState(() {
-                          isPasswordVisible = !isPasswordVisible;
-                        });
-                      },
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return "Password cannot be empty";
-                        }
-                        if (value.length < 6) {
-                          return "Password must be at least 6 characters";
-                        }
-                        return null;
-                      },
-                    ),
-                    Gap(100),
 
-                    SizedBox(
-                      width: double.infinity,
-                      height: 55,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Color(0xff24786D),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        onPressed: () {
-                          if (formKey.currentState!.validate()) {
-                            Navigator.pushReplacementNamed(
-                              context,
-                              "routeName",
+                    Gap(100),
+                    CustomElevatedButton(
+                      onPressed: () async {
+                        if (formKey.currentState!.validate()) {
+                          try {
+                            UserCredential userCredential = await FirebaseAuth
+                                .instance
+                                .createUserWithEmailAndPassword(
+                                  email: emailController.text.trim(),
+                                  password: passwordController.text,
+                                );
+
+                            final user = userCredential.user;
+                            if (user == null)
+                              throw FirebaseAuthException(
+                                code: "USER_NULL",
+                                message: "User creation failed",
+                              );
+
+                            await FirebaseFirestore.instance 
+                                .collection('users')
+                                .doc(user.uid)
+                                .set({
+                                  'name': nameController.text.trim(),
+                                  'email': emailController.text.trim(),
+                                });
+
+                            Navigator.pushReplacementNamed(context, "/home");
+                          } on FirebaseAuthException catch (e) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(e.message ?? "Auth failed"),
+                              ),
+                            );
+                          } on FirebaseException catch (e) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(e.message ?? "Firestore failed"),
+                              ),
+                            );
+                          } catch (e) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text("Unknown error: $e")),
                             );
                           }
-                        },
-                        child: const Text(
-                          "Register",
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
+                        }
+                      },
+                      child: Text(
+                        "Register",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
                         ),
                       ),
                     ),

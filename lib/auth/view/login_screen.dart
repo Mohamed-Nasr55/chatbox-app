@@ -1,7 +1,10 @@
+import 'package:chatbox/auth/view_model/auth_states.dart';
+import 'package:chatbox/auth/view_model/auth_view_model.dart';
+import 'package:chatbox/auth/widgets/custom_elevated_button.dart';
 import 'package:chatbox/auth/widgets/custom_textfeild.dart';
-import 'package:chatbox/auth/widgets/social_row.dart';
-import 'package:chatbox/shared/theme.dart';
+import 'package:chatbox/home/view/home_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -37,7 +40,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.center,
 
                   children: [
-                    Gap(70),
+                    Gap(100),
                     const Text(
                       "Login to Chatbox",
                       style: TextStyle(
@@ -50,7 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Gap(18),
                     Center(
                       child: const Text(
-                        "Welcome back! ",
+                        "Welcome back!",
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
@@ -70,30 +73,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
 
                     Gap(50),
-                    SocialRow(),
-
-                    Gap(25),
-                    Row(
-                      children: [
-                        Expanded(child: Divider(color: Colors.grey.shade300)),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 10),
-                          child: Text(
-                            "OR",
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xff797C7B),
-                            ),
-                          ),
-                        ),
-                        Expanded(child: Divider(color: Colors.grey.shade300)),
-                      ],
-                    ),
-                    Gap(50),
 
                     CustomTextFormField(
-                      label: "Email ",
+                      label: "Email",
                       controller: emailController,
                       keyboardType: TextInputType.emailAddress,
                       validator: (value) {
@@ -128,27 +110,38 @@ class _LoginScreenState extends State<LoginScreen> {
                         return null;
                       },
                     ),
-                    Gap(200),
+                    Gap(50),
+                    BlocListener<AuthViewModel, AuthStates>(
+                      listener: (_, state) {
+                        if (state is LoginLoadingState) {
+                          showDialog(
+                            context: context,
+                            barrierDismissible: false,
+                            builder:
+                                (_) =>
+                                    Center(child: CircularProgressIndicator()),
+                          );
+                        } else if (state is LoginSuccess) {
+                          Navigator.pop(context);
+                          Navigator.of(
+                            context,
+                          ).pushReplacementNamed(HomeScreen.routeName);
+                        } else if (state is LoginError) {
+                          Navigator.pop(context);
 
-                    SizedBox(
-                      width: double.infinity,
-                      height: 55,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Color(0xff24786D),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        onPressed: () {
-                          if (formKey.currentState!.validate()) {
-                            Navigator.pushReplacementNamed(
-                              context,
-                              "routeName",
-                            );
-                          }
-                        },
-                        child: const Text(
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(state.message),
+                              backgroundColor: Colors.red,
+                              behavior: SnackBarBehavior.floating,
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      },
+                      child: CustomElevatedButton(
+                        onPressed: login,
+                        child: Text(
                           "Login",
                           style: TextStyle(
                             fontSize: 18,
@@ -190,5 +183,13 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
     );
+  }
+
+  void login() {
+    if (formKey.currentState?.validate() == true) {
+      BlocProvider.of<AuthViewModel>(
+        context,
+      ).login(email: emailController.text, password: passwordController.text);
+    }
   }
 }
