@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "760183976428",
+    "project_id": "chatbox-app-df937",
+    "storage_bucket": "chatbox-app-df937.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:760183976428:android:ed9dca03a1c2aa9ba7d0c9",
+        "android_client_info": {
+          "package_name": "com.example.chatbox"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBz4WKSZkNbPcxOAJDH00m2KNfi_L1z5LU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
